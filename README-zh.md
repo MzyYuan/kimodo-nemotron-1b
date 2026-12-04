@@ -1,6 +1,6 @@
 # Llama 3-distilled Kimodo Nemotron Quad
 
-[English](README-en.md) · **简体中文**
+[项目首页](https://github.com/MzyYuan/kimodo-nemotron-1b) · [English](README-en.md) · **简体中文** · **[下载 v1.0-quad](https://github.com/MzyYuan/kimodo-nemotron-1b/releases/download/v1.0-quad/kimodo-nemotron-1b-v1.0-quad.zip)**
 
 **v1.0-quad · 四语研究预览版**
 
@@ -8,9 +8,13 @@
 
 教师监督来自 Kimodo 原版 LLM2Vec 编码器的离线嵌入。推理加载 Nemotron 文本骨干和 Kimodo 动作模型。详见 [许可与归属](LICENSE_AND_ATTRIBUTION.md)。
 
+![英、中、日、韩四种提示词的同步开合跳演示](assets/demo_quad_4lang.gif)
+
+General48 开合跳 `G23`，四语使用相同初始噪声，种子为 83。
+
 ## 快速开始
 
-从 [GitHub Releases](https://github.com/MzyYuan/kimodo-nemotron-1b/releases) 下载完整发布包并解压，在包含 `README-zh.md` 和 `v1_quad_bf16.pt` 的目录内执行以下命令。
+从 [发布包 ZIP](https://github.com/MzyYuan/kimodo-nemotron-1b/releases/download/v1.0-quad/kimodo-nemotron-1b-v1.0-quad.zip) 下载完整发布包并解压，在包含 `README-zh.md` 和 `v1_quad_bf16.pt` 的目录内执行以下命令。
 
 ### Windows 实测环境
 
@@ -47,12 +51,16 @@ $env:CMAKE_PREFIX_PATH = (& $releasePython -m pybind11 --cmakedir).Trim()
 
 ```powershell
 & $releasePython test_multiprompt_v12.py
-& $releasePython example_infer.py --prompts "一个人向前走三步，然后停下。" "그다음 오른손을 들어 흔든다." --frames 60 60 --steps 20 --post-process --save-npz demo_zh_ko.npz
+& $releasePython example_infer.py --prompts "一个人向前走三步，然后停下。" "그다음 오른손을 들어 흔든다." --frames 60 60 --steps 20 --seed 83 --post-process --save-npz demo_zh_ko.npz
 ```
 
-在干净 Windows 环境中，四语锚点与参考向量一致。自检覆盖锚点缺失、损坏及非有限值，以及单段和多段后处理、Root2D 约束和 SOMA30 导出。RTX 4070 Ti SUPER 上的 120 帧示例生成耗时 **0.959 秒**，含缓存加载总耗时 **7.23 秒**，峰值显存为 **3.42 GiB 已分配 / 3.44 GiB 已保留**。
+在干净 Windows 环境中，四语锚点与参考向量一致。自检覆盖锚点缺失、损坏及非有限值，以及单段和多段后处理、Root2D 约束和 SOMA30 导出。在 RTX 4070 Ti SUPER 的 120 帧、20 步基准测试中，生成耗时 **0.959 秒**，含缓存加载总耗时 **7.23 秒**，峰值显存为 **3.42 GiB 已分配 / 3.44 GiB 已保留**。
 
 ### Python 接口
+
+![先按中文指令前走并停下，再按韩文指令挥右手](assets/demo_multiprompt_zh_ko.gif)
+
+第一段用中文指示前走和停步，第二段用韩文指示挥右手。演示使用种子 83，生成 120 帧，采样 20 步。
 
 ```python
 from kimodo.model.load_model import load_model
@@ -89,6 +97,9 @@ motion_soma30 = output_to_soma30(model, motion)
 | Quad | JA | 54/96 | 44/72 | 10/24 | −1.04 | [−9.38, +7.29] |
 | Quad | KO | 52/96 | 43/72 | 9/24 | −3.12 | [−10.42, +5.21] |
 
+<details>
+<summary>展开动作分项与表征评测</summary>
+
 | 编码器 | 语言 | 移动与转向 | 姿势与跳跃 | 上肢与侧别 | 顺序与同时 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Llama 3 8B (LLM2Vec) | EN | 13/24 | 11/24 | 19/24 | 12/24 |
@@ -122,7 +133,14 @@ motion_soma30 = output_to_soma30(model, motion)
 
 在上述评测中，BF16 和 FP32 导出的最大余弦差为 0.00005。
 
+</details>
+
 ### 架构与训练
+
+```mermaid
+flowchart LR
+    A["文本指令"] --> B["Nemotron 1B 与 LoRA"] --> C["4096 维文本条件"] --> D["Kimodo v1.2"] --> E["SOMA77 / SOMA30"]
+```
 
 - **骨干**使用 `nvidia/Nemotron-3-Embed-1B-BF16`，固定 revision 为 `c0c9fea93ea424587517f2c59e20db9f1d6bf615`。1.14B 骨干采用 `query: ` 前缀、均值池化和 L2 归一化，输出 2,048 维向量。
 - **适配器**在顶层 16 层使用 rank-48 LoRA。残差连接器由 `2048 → 4096` 和 `2048 → 512 → 4096` 两条支路组成，空文本在 CFG 无条件分支输出零向量。
@@ -130,6 +148,10 @@ motion_soma30 = output_to_soma30(model, motion)
 - **范围**覆盖英、中、日、韩四语通用人体动作。生成使用冻结的 Kimodo 去噪器，发布内容包括文本适配权重及推理工具。
 
 ## 多段动作推理
+
+![同一路径在关闭和开启一帧前瞻时的折返动作与根速度曲线](assets/demo_boundary_lookahead.gif)
+
+图中两侧使用同样的五个 `Root2D` 路点和种子 83。左侧关闭前瞻时接缝峰值为 **4.52 m/s**，右侧开启后为 **0.68 m/s**。
 
 多段模块在拼接后统一后处理。在受控消融中，拼接处速度超过 2 m/s 的样本从 **30/42 降到 5/42**。当约束正好位于分段边界时，`lookahead_1f` 让前一段也能看到该路点。D07 的 6 段样本中，速度尖峰从 **5/6 降到 0/6**，峰值从 **6.53 降到 0.80 m/s**。D10–D12 转身完成数从 **9/18 升到 15/18**，叠加共享过渡采样后达到 **16/18**。
 
@@ -145,6 +167,6 @@ motion_soma30 = output_to_soma30(model, motion)
 | `multiprompt_v12.py` | 多段推理、后处理和 SOMA30 |
 | `example_infer.py`, `test_multiprompt_v12.py` | 命令行示例与自检 |
 | `requirements.txt` | 实测运行版本 |
-| `SHA256SUMS.txt` | 完整发布包的文件校验值 |
+| [`SHA256SUMS.txt`](https://github.com/MzyYuan/kimodo-nemotron-1b/blob/v1.0-quad/SHA256SUMS.txt) | v1.0-quad ZIP 的文件校验值 |
 
 完整发布包内含适配权重和四语参考向量。基础模型由上游提供。详见[许可与归属](LICENSE_AND_ATTRIBUTION.md)。

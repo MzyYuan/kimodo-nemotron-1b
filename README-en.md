@@ -1,6 +1,6 @@
 # Llama 3-distilled Kimodo Nemotron Quad
 
-**English** · [简体中文](README-zh.md)
+[Project home](https://github.com/MzyYuan/kimodo-nemotron-1b) · **English** · [简体中文](README-zh.md) · **[Download v1.0-quad](https://github.com/MzyYuan/kimodo-nemotron-1b/releases/download/v1.0-quad/kimodo-nemotron-1b-v1.0-quad.zip)**
 
 **v1.0-quad · Four-language research preview**
 
@@ -8,9 +8,13 @@ A 92.37 MB BF16 text adapter for frozen NVIDIA Kimodo-SOMA-RP-v1.2. It maps Engl
 
 Built with Meta Llama 3 · Kimodo's LLM2Vec encoder provided offline teacher embeddings. Inference loads the Nemotron embedding backbone and Kimodo's motion model.
 
+![Synchronized jumping jacks from English, Chinese, Japanese and Korean prompts](assets/demo_quad_4lang.gif)
+
+General48 `G23` with matched initial noise (seed 83).
+
 ## Quickstart
 
-Download and extract the full package from [GitHub Releases](https://github.com/MzyYuan/kimodo-nemotron-1b/releases). Run the commands below from the extracted directory that contains `README-en.md` and `v1_quad_bf16.pt`.
+Download and extract the full package from [the release ZIP](https://github.com/MzyYuan/kimodo-nemotron-1b/releases/download/v1.0-quad/kimodo-nemotron-1b-v1.0-quad.zip). Run the commands below from the extracted directory that contains `README-en.md` and `v1_quad_bf16.pt`.
 
 ### Verified Windows setup
 
@@ -47,12 +51,16 @@ The first run downloads the pinned `nvidia/Nemotron-3-Embed-1B-BF16` backbone an
 
 ```powershell
 & $releasePython test_multiprompt_v12.py
-& $releasePython example_infer.py --prompts "一个人向前走三步，然后停下。" "그다음 오른손을 들어 흔든다." --frames 60 60 --steps 20 --post-process --save-npz demo_zh_ko.npz
+& $releasePython example_infer.py --prompts "一个人向前走三步，然后停下。" "그다음 오른손을 들어 흔든다." --frames 60 60 --steps 20 --seed 83 --post-process --save-npz demo_zh_ko.npz
 ```
 
-In the clean Windows run, the four language anchors matched the reference vectors. The self-tests covered missing, corrupted and non-finite anchors, single- and multi-prompt post-processing, Root2D constraints and SOMA30 export. The 120-frame CLI example took **0.959 s** for generation, **7.23 s** including loading from cache, and **3.42 GiB allocated / 3.44 GiB reserved** on an RTX 4070 Ti SUPER.
+In the clean Windows run, the four language anchors matched the reference vectors. The self-tests covered missing, corrupted and non-finite anchors, single- and multi-prompt post-processing, Root2D constraints and SOMA30 export. The RTX 4070 Ti SUPER benchmark at 120 frames and 20 steps recorded **0.959 s** for generation, **7.23 s** including loading from cache, and **3.42 GiB allocated / 3.44 GiB reserved**.
 
 ### Python API
+
+![Chinese walking prompt followed by a Korean right-hand wave](assets/demo_multiprompt_zh_ko.gif)
+
+The two-part example uses Chinese for the walk and stop, then Korean for the right-hand wave. The clip shows seed 83 with 120 frames and 20 DDIM steps.
 
 ```python
 from kimodo.model.load_model import load_model
@@ -89,6 +97,9 @@ Each language used the same 48 prompts and two matched noise seeds (37 and 83), 
 | Quad | JA | 54/96 | 44/72 | 10/24 | −1.04 | [−9.38, +7.29] |
 | Quad | KO | 52/96 | 43/72 | 9/24 | −3.12 | [−10.42, +5.21] |
 
+<details>
+<summary>Action categories and representation benchmarks</summary>
+
 | Encoder | Language | Locomotion & turns | Pose & jump | Upper body & laterality | Sequential & simultaneous |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Llama 3 8B (LLM2Vec) | EN | 13/24 | 11/24 | 19/24 | 12/24 |
@@ -122,7 +133,14 @@ Synthetic contrasts · EN/ZH cosine 0.97349 / 0.95635, accuracy 85.71% / 85.71%,
 
 The largest measured cosine delta between BF16 and FP32 exports was 0.00005 across the evaluated suites.
 
+</details>
+
 ### Architecture and training
+
+```mermaid
+flowchart LR
+    A["Text prompt"] --> B["Nemotron 1B + LoRA"] --> C["4096-dimensional condition"] --> D["Kimodo v1.2"] --> E["SOMA77 / SOMA30"]
+```
 
 - **Backbone** · `nvidia/Nemotron-3-Embed-1B-BF16` at `c0c9fea93ea424587517f2c59e20db9f1d6bf615`. The 1.14B backbone uses a `query: ` prefix, mean pooling and L2 normalization to produce 2,048-dimensional vectors.
 - **Adapter** · Rank-48 LoRA on the top 16 layers and a residual connector (`2048 → 4096` plus `2048 → 512 → 4096`). The connector outputs a zero vector for empty CFG inputs.
@@ -130,6 +148,10 @@ The largest measured cosine delta between BF16 and FP32 exports was 0.00005 acro
 - **Scope** · General human motion in EN/ZH/JA/KO. The release uses the frozen Kimodo denoiser and publishes the text adaptation and inference utilities.
 
 ## Multi-prompt motion
+
+![Side-by-side five-waypoint Root2D turns, showing a smaller speed peak with one-frame lookahead](assets/demo_boundary_lookahead.gif)
+
+In the illustrated turn (seed 83), the seam speed peaks at **4.52 m/s** with lookahead off and **0.68 m/s** with it on.
 
 `multiprompt_v12.py` applies post-processing once after stitching. In the controlled ablation, seam speeds above 2 m/s dropped from **30/42 to 5/42** when switching from per-segment to post-stitch processing. With a waypoint on the boundary, `lookahead_1f` lets the preceding segment see that constraint. In the six D07 clips, seam spikes dropped from **5/6 to 0/6**, and the maximum speed dropped from **6.53 to 0.80 m/s**. On D10–D12, turn completion rose from **9/18 to 15/18** using lookahead, and reached **16/18** with shared transition sampling.
 
@@ -145,6 +167,6 @@ The default `share_transition=False` is the evaluated pure-text setting. Root2D 
 | `multiprompt_v12.py` | Multi-prompt inference, post-processing and SOMA30 |
 | `example_infer.py`, `test_multiprompt_v12.py` | CLI and self-tests |
 | `requirements.txt` | Verified runtime versions |
-| `SHA256SUMS.txt` | File digests for the complete release bundle |
+| [`SHA256SUMS.txt`](https://github.com/MzyYuan/kimodo-nemotron-1b/blob/v1.0-quad/SHA256SUMS.txt) | File digests for the v1.0-quad ZIP |
 
 The adapter and four-language anchors ship in the complete release bundle. The base models come from their upstream sources. See [licensing and attribution](LICENSE_AND_ATTRIBUTION.md).
