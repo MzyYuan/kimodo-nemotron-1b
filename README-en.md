@@ -8,9 +8,9 @@ A 92.37 MB BF16 text adapter for frozen NVIDIA Kimodo-SOMA-RP-v1.2. It maps Engl
 
 Built with Meta Llama 3 · Kimodo's LLM2Vec encoder provided offline teacher embeddings. Inference loads the Nemotron embedding backbone and Kimodo's motion model.
 
-![Synchronized jumping jacks from English, Chinese, Japanese and Korean prompts](assets/demo_quad_4lang.gif)
+![One vertical jump followed by a stop in English, Chinese, Japanese and Korean](assets/demo_quad_4lang.gif)
 
-General48 `G23` with matched initial noise (seed 83).
+General48 `G24` with matched initial noise (seed 37). All four clips show one jump and a stop, with takeoff detected at frame 23.
 
 ## Quickstart
 

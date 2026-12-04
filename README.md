@@ -6,9 +6,9 @@
 
 **[Download v1.0-quad](https://github.com/MzyYuan/kimodo-nemotron-1b/releases/download/v1.0-quad/kimodo-nemotron-1b-v1.0-quad.zip)** · [English](README-en.md) · [简体中文](README-zh.md) · [Model card](README-en.md#model-card)
 
-![Four synchronized views of jumping jacks prompted in English, Chinese, Japanese and Korean](assets/demo_quad_4lang.gif)
+![Four matched-noise clips showing one vertical jump followed by a stop](assets/demo_quad_4lang.gif)
 
-General48 jumping jacks (`G23`) · EN / 中文 / 日本語 / 한국어 · matched initial noise (seed 83)
+General48 vertical jump and stop (`G24`) · EN / 中文 / 日本語 / 한국어 · matched initial noise (seed 37)
 
 </div>
 

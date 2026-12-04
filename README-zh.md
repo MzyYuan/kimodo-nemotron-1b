@@ -8,9 +8,9 @@
 
 教师监督来自 Kimodo 原版 LLM2Vec 编码器的离线嵌入。推理加载 Nemotron 文本骨干和 Kimodo 动作模型。详见 [许可与归属](LICENSE_AND_ATTRIBUTION.md)。
 
-![英、中、日、韩四种提示词的同步开合跳演示](assets/demo_quad_4lang.gif)
+![英、中、日、韩四语原地跳一次再停住的动作对照](assets/demo_quad_4lang.gif)
 
-General48 开合跳 `G23`，四语使用相同初始噪声，种子为 83。
+General48 原地单跳 `G24`，四语使用相同初始噪声，种子为 37。四段动作均完成单跳后停住，检测到的起跳时刻都是第 23 帧。
 
 ## 快速开始
 
