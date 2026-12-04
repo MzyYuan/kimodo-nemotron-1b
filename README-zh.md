@@ -4,6 +4,8 @@
 
 **v1.0-quad · 四语研究预览版**
 
+**全 GPU 动作生成实测峰值显存 3.44 GiB**（RTX 4070 Ti SUPER，PyTorch 保留显存）。NVIDIA 对原版全 GPU 流程的估算约为 **17 GB**。 [上游显存说明](https://github.com/nv-tlabs/kimodo/blob/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/README.md#L76)
+
 本项目为冻结的 NVIDIA Kimodo-SOMA-RP-v1.2 提供 92.37 MB 的 BF16 文本适配权重，支持英、中、日、韩四语输入，输出 Kimodo 使用的 `[B, 1, 4096]` 文本条件。发布包包括单进程推理、多段动作拼接及 SOMA77/SOMA30 导出。
 
 教师监督来自 Kimodo 原版 LLM2Vec 编码器的离线嵌入。推理加载 Nemotron 文本骨干和 Kimodo 动作模型。详见 [许可与归属](LICENSE_AND_ATTRIBUTION.md)。
@@ -11,6 +13,16 @@
 ![英、中、日、韩四语原地跳一次再停住的动作对照](assets/demo_quad_4lang.gif)
 
 General48 原地单跳 `G24`，四语使用相同初始噪声，种子为 37。四段动作均完成单跳后停住，检测到的起跳时刻都是第 23 帧。
+
+## 显存占用
+
+| 范围 | 原版 Kimodo（LLM2Vec Llama 3 8B） | Quad（Nemotron 1B） |
+| --- | ---: | ---: |
+| 文本编码器参数占用 | 约 14.1 GiB，按检查点估算 | **实测 2.30 GiB**（减少约 84%） |
+| 文本编码器单独运行的峰值显存 | — | 实测 2.34 GiB 已分配，**2.36 GiB 保留** |
+| 全 GPU 动作生成 | 约 17 GB，NVIDIA 估算 | **实测 3.44 GiB 保留**，3.42 GiB 已分配 |
+
+原版估算计入 BF16 Llama 编码骨干和 LLM2Vec 适配器，Quad 参数占用按加载后 CUDA 参数张量的实际精度统计。编码器峰值测量包括加载、四语锚点校验和一条英文提示编码。两项 Quad 测试均在 Windows 和 RTX 4070 Ti SUPER 上完成。整套推理以 20 步 DDIM 生成 120 帧，文本编码、去噪和动作后处理在同一进程运行。
 
 ## 快速开始
 
@@ -54,7 +66,7 @@ $env:CMAKE_PREFIX_PATH = (& $releasePython -m pybind11 --cmakedir).Trim()
 & $releasePython example_infer.py --prompts "一个人向前走三步，然后停下。" "그다음 오른손을 들어 흔든다." --frames 60 60 --steps 20 --seed 83 --post-process --save-npz demo_zh_ko.npz
 ```
 
-在干净 Windows 环境中，四语锚点与参考向量一致。自检覆盖锚点缺失、损坏及非有限值，以及单段和多段后处理、Root2D 约束和 SOMA30 导出。在 RTX 4070 Ti SUPER 的 120 帧、20 步基准测试中，生成耗时 **0.959 秒**，含缓存加载总耗时 **7.23 秒**，峰值显存为 **3.42 GiB 已分配 / 3.44 GiB 已保留**。
+在干净 Windows 环境中，四语锚点与参考向量一致。自检覆盖锚点缺失、损坏及非有限值，以及单段和多段后处理、Root2D 约束和 SOMA30 导出。120 帧基准测试的生成耗时为 **0.959 秒**，含缓存加载总耗时为 **7.23 秒**。
 
 ### Python 接口
 

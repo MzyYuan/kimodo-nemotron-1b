@@ -4,6 +4,8 @@
 
 **v1.0-quad · Four-language research preview**
 
+**3.44 GiB peak reserved VRAM** for full-GPU text-to-motion on an RTX 4070 Ti SUPER. NVIDIA estimates **about 17 GB** for the original all-GPU pipeline. [Upstream VRAM guide](https://github.com/nv-tlabs/kimodo/blob/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/README.md#L76)
+
 A 92.37 MB BF16 text adapter for frozen NVIDIA Kimodo-SOMA-RP-v1.2. It maps English, Chinese, Japanese and Korean prompts to Kimodo's `[B, 1, 4096]` text condition. The package includes single-process inference, multi-prompt stitching and SOMA77/SOMA30 export.
 
 Built with Meta Llama 3 · Kimodo's LLM2Vec encoder provided offline teacher embeddings. Inference loads the Nemotron embedding backbone and Kimodo's motion model.
@@ -11,6 +13,16 @@ Built with Meta Llama 3 · Kimodo's LLM2Vec encoder provided offline teacher emb
 ![One vertical jump followed by a stop in English, Chinese, Japanese and Korean](assets/demo_quad_4lang.gif)
 
 General48 `G24` with matched initial noise (seed 37). All four clips show one jump and a stop, with takeoff detected at frame 23.
+
+## GPU memory
+
+| Scope | Original Kimodo (LLM2Vec Llama 3 8B) | Quad (Nemotron 1B) |
+| --- | ---: | ---: |
+| Text encoder parameter memory | ≈14.1 GiB, checkpoint estimate | **2.30 GiB**, measured (≈84% lower) |
+| Text encoder alone, peak VRAM | — | 2.34 GiB allocated / **2.36 GiB reserved**, measured |
+| Full-GPU motion generation | ~17 GB, NVIDIA estimate | 3.42 GiB allocated / **3.44 GiB reserved**, measured |
+
+The original estimate counts the BF16 Llama embedding backbone and LLM2Vec adapter weights. The Quad parameter figure sums the CUDA parameter tensors with their runtime dtypes. The encoder-only peak covers loading, the four-language anchor check and encoding one English prompt. Both Quad tests used an RTX 4070 Ti SUPER on Windows. The end-to-end run generated 120 frames in 20 DDIM steps with text encoding, denoising and motion post-processing in one process.
 
 ## Quickstart
 
@@ -54,7 +66,7 @@ The first run downloads the pinned `nvidia/Nemotron-3-Embed-1B-BF16` backbone an
 & $releasePython example_infer.py --prompts "一个人向前走三步，然后停下。" "그다음 오른손을 들어 흔든다." --frames 60 60 --steps 20 --seed 83 --post-process --save-npz demo_zh_ko.npz
 ```
 
-In the clean Windows run, the four language anchors matched the reference vectors. The self-tests covered missing, corrupted and non-finite anchors, single- and multi-prompt post-processing, Root2D constraints and SOMA30 export. The RTX 4070 Ti SUPER benchmark at 120 frames and 20 steps recorded **0.959 s** for generation, **7.23 s** including loading from cache, and **3.42 GiB allocated / 3.44 GiB reserved**.
+In the clean Windows run, the four language anchors matched the reference vectors. The self-tests covered missing, corrupted and non-finite anchors, single- and multi-prompt post-processing, Root2D constraints and SOMA30 export. The 120-frame benchmark took **0.959 s** for generation and **7.23 s** including loading from cache.
 
 ### Python API
 

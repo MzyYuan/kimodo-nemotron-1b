@@ -4,6 +4,8 @@
 
 **Four-language text-to-motion and multi-prompt stitching for NVIDIA Kimodo-SOMA-RP-v1.2**
 
+**Full-GPU generation at 3.44 GiB peak reserved VRAM** on an RTX 4070 Ti SUPER. NVIDIA estimates **about 17 GB** for the original all-GPU pipeline. [Upstream VRAM guide](https://github.com/nv-tlabs/kimodo/blob/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/README.md#L76)
+
 **[Download v1.0-quad](https://github.com/MzyYuan/kimodo-nemotron-1b/releases/download/v1.0-quad/kimodo-nemotron-1b-v1.0-quad.zip)** · [English](README-en.md) · [简体中文](README-zh.md) · [Model card](README-en.md#model-card)
 
 ![Four matched-noise clips showing one vertical jump followed by a stop](assets/demo_quad_4lang.gif)
@@ -12,11 +14,11 @@ General48 vertical jump and stop (`G24`) · EN / 中文 / 日本語 / 한국어 
 
 </div>
 
-| Adapter | 120-frame generation | Peak reserved VRAM |
+| Text encoder parameter memory | BF16 adapter | 120-frame generation |
 | :---: | :---: | :---: |
-| **92.37 MB BF16** | **0.959 s** | **3.44 GiB** |
+| **≈14.1 → 2.30 GiB (≈84% lower)** | **92.37 MB** | **0.959 s** |
 
-The timing and memory figures come from the RTX 4070 Ti SUPER Windows smoke test at 20 DDIM steps. The full run took 7.23 s with models in the local cache.
+The original encoder figure is a checkpoint estimate. Quad's parameter footprint comes from the loaded encoder. The Windows runtime test used 120 frames and 20 DDIM steps with text encoding, denoising and motion post-processing in one process. The full run took 7.23 s with models in the local cache. [Measurement details](README-en.md#gpu-memory)
 
 ## Mix languages in one sequence
 
